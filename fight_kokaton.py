@@ -5,9 +5,9 @@ import time
 import pygame as pg
 
 
-WIDTH = 1100  # ゲームウィンドウの幅
-HEIGHT = 650  # ゲームウィンドウの高さ
-NUM_OF_BOMBS = 5  # 爆弾の数
+WIDTH = 1100  
+HEIGHT = 650  
+NUM_OF_BOMBS = 5  
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
@@ -15,8 +15,6 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 def check_bound(obj_rct: pg.Rect) -> tuple[bool, bool]:
     """
     オブジェクトが画面内or画面外を判定し，真理値タプルを返す関数
-    引数：こうかとんや爆弾，ビームなどのRect
-    戻り値：横方向，縦方向のはみ出し判定結果（画面内：True／画面外：False）
     """
     yoko, tate = True, True
     if obj_rct.left < 0 or WIDTH < obj_rct.right:
@@ -24,20 +22,6 @@ def check_bound(obj_rct: pg.Rect) -> tuple[bool, bool]:
     if obj_rct.top < 0 or HEIGHT < obj_rct.bottom:
         tate = False
     return yoko, tate
-
-
-class Score:
-    def __init__(self):
-        self.fonto = pg.font.SysFont(None, 30)
-        self.color = (0, 0, 255)  # 青色
-        self.score = 0  # スコアの初期値
-        self.img = self.fonto.render(f"Score: {self.score}", 0, self.color)
-        self.rct = self.img.get_rect()
-        self.rct.center = (100, HEIGHT - 50)  # 画面左下
-
-    def update(self, screen: pg.Surface):
-        self.img = self.fonto.render(f"Score: {self.score}", 0, self.color)
-        screen.blit(self.img, self.rct)
 
 
 class Bird:
@@ -114,6 +98,34 @@ class Bomb:
             self.vy *= -1
         self.rct.move_ip(self.vx, self.vy)
         screen.blit(self.img, self.rct)
+class Explosion:
+    """
+    爆発エフェクトに関するクラス
+    """
+    def __init__(self, bomb: Bomb):
+        self.img = pg.image.load("fig/explosion.gif")
+        self.rct = self.img.get_rect()
+        self.rct.center = bomb.rct.center
+        self.life = 20  
+
+    def update(self, screen: pg.Surface):
+        self.life -= 1
+        if self.life > 0:
+            screen.blit(self.img, self.rct)
+
+
+class Score:
+    def __init__(self):
+        self.fonto = pg.font.SysFont(None, 30)
+        self.color = (0, 0, 255)  # 青色
+        self.score = 0  # スコアの初期値
+        self.img = self.fonto.render(f"Score: {self.score}", 0, self.color)
+        self.rct = self.img.get_rect()
+        self.rct.center = (100, HEIGHT - 50)  # 画面左下
+
+    def update(self, screen: pg.Surface):
+        self.img = self.fonto.render(f"Score: {self.score}", 0, self.color)
+        screen.blit(self.img, self.rct)
 
 
 def main():
@@ -124,7 +136,8 @@ def main():
     bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]
     score = Score()
 
-    beams = []  # ビーム管理用リスト
+    beams = []  
+    explosions = []  
     clock = pg.time.Clock()
     tmr = 0
     while True:
@@ -147,29 +160,31 @@ def main():
                 time.sleep(1)
                 return
 
-       
-        for i, bomb in enumerate(bombs): # インデックス i を取得する
+        # 衝突判定
+        for i, bomb in enumerate(bombs):
             for beam in beams:
                 if bombs[i] is not None and beam.rct.colliderect(bomb.rct):
                     score.score += 1
-                    bombs[i] = None  # index()を使わず、直接 i を指定して None にする
-                    beam.rct.center = (-1000, -1000) # ビームを画面外へ
+                    bombs[i] = None  # 爆弾を消す
+                    beam.rct.center = (-1000, -1000) # ビームを退避
                     bird.change_img(6, screen)
+                    explosions.append(Explosion(bomb))  # 爆発エフェクトを追加
                     pg.display.update()
                     time.sleep(0.5)
 
-        # 整理（Noneの爆弾、画面外のビームを削除）
         bombs = [bomb for bomb in bombs if bomb is not None]
         beams = [beam for beam in beams if check_bound(beam.rct) == (True, True)]
+        explosions = [exp for exp in explosions if exp.life > 0]
 
-        # 更新と描画
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
         for beam in beams:
             beam.update(screen)
         for bomb in bombs:
             bomb.update(screen)
-        
+        for exp in explosions:
+            exp.update(screen)
+
         score.update(screen)
         pg.display.update()
         tmr += 1
