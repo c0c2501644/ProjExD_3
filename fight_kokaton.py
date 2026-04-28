@@ -25,6 +25,9 @@ def check_bound(obj_rct: pg.Rect) -> tuple[bool, bool]:
 
 
 class Bird:
+    """
+    ゲームキャラクター（こうかとん）に関するクラス。
+    """
     delta = {
         pg.K_UP: (0, -5),
         pg.K_DOWN: (0, +5),
