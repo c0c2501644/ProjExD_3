@@ -48,6 +48,7 @@ class Bird:
         self.img = __class__.imgs[(+5, 0)]
         self.rct: pg.Rect = self.img.get_rect()
         self.rct.center = xy
+        self.direc = (+5, 0)
 
     def change_img(self, num: int, screen: pg.Surface):
         self.img = pg.transform.rotozoom(pg.image.load(f"fig/{num}.png"), 0, 0.9)
@@ -64,16 +65,21 @@ class Bird:
             self.rct.move_ip(-sum_mv[0], -sum_mv[1])
         if not (sum_mv[0] == 0 and sum_mv[1] == 0):
             self.img = __class__.imgs[tuple(sum_mv)]
+            self.direc = tuple(sum_mv)
         screen.blit(self.img, self.rct)
 
-
 class Beam:
-    def __init__(self, bird:"Bird"):
+    def __init__(self, bird: "Bird"):
         self.img = pg.image.load(f"fig/beam.png")
         self.rct = self.img.get_rect()
         self.rct.centery = bird.rct.centery
-        self.rct.left = bird.rct.right
-        self.vx, self.vy = +5, 0
+        self.rct.centerx = bird.rct.centerx 
+        
+        # こうかとんの向きを速度として代入
+        self.vx, self.vy = bird.direc
+
+        self.vx *= 2 
+        self.vy *= 2
 
     def update(self, screen: pg.Surface):
         if check_bound(self.rct) == (True, True):
@@ -170,7 +176,6 @@ def main():
                     bird.change_img(6, screen)
                     explosions.append(Explosion(bomb))  # 爆発エフェクトを追加
                     pg.display.update()
-                    time.sleep(0.5)
 
         bombs = [bomb for bomb in bombs if bomb is not None]
         beams = [beam for beam in beams if check_bound(beam.rct) == (True, True)]
