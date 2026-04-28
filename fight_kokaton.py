@@ -170,6 +170,9 @@ def main():
                     if beam.rct.colliderect(bomb.rct):
                         beam = None  # ビームを消す
                         bomb = None
+                        bird.change_img(6, screen) #こうかとん笑顔
+                        pg.display.update()
+                        time.sleep(1)
 
 
         key_lst = pg.key.get_pressed()
